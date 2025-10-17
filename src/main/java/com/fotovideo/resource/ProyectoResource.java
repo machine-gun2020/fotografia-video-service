@@ -6,7 +6,7 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import java.util.List;
+import java.util.Optional;
 
 @Path("/proyectos")
 @Produces(MediaType.APPLICATION_JSON)
@@ -17,45 +17,56 @@ public class ProyectoResource {
     ProyectoService proyectoService;
     
     @GET
-    public List<ProyectoFotografia> obtenerTodosProyectos() {
-        return proyectoService.obtenerTodosProyectos();
-    }
-    
-    @GET
     @Path("/{id}")
     public Response obtenerProyecto(@PathParam("id") Long id) {
-        ProyectoFotografia proyecto = proyectoService.obtenerProyectoPorId(id);
-        if (proyecto == null) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
-        return Response.ok(proyecto).build();
-    }
-    
-    @POST
-    public Response crearProyecto(ProyectoFotografia proyecto) {
-        ProyectoFotografia nuevoProyecto = proyectoService.crearProyecto(proyecto);
-        return Response.status(Response.Status.CREATED).entity(nuevoProyecto).build();
+        // CORRECCIÓN: Usar Optional correctamente
+        Optional<ProyectoFotografia> proyectoOpt = proyectoService.obtenerProyectoPorId(id);
+        
+        return proyectoOpt.map(proyecto -> Response.ok(proyecto).build())
+                        .orElse(Response.status(Response.Status.NOT_FOUND).build());
     }
     
     @PUT
     @Path("/{id}")
     public Response actualizarProyecto(@PathParam("id") Long id, ProyectoFotografia proyecto) {
-        ProyectoFotografia proyectoActualizado = proyectoService.actualizarProyecto(id, proyecto);
-        if (proyectoActualizado == null) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+        // CORRECCIÓN: Usar Optional correctamente
+        Optional<ProyectoFotografia> proyectoActualizadoOpt = proyectoService.actualizarProyecto(id, proyecto);
+        
+        return proyectoActualizadoOpt.map(proyectoActualizado -> Response.ok(proyectoActualizado).build())
+                                   .orElse(Response.status(Response.Status.NOT_FOUND).build());
+    }
+    
+    @PUT
+    @Path("/{id}/completar")
+    public Response completarProyecto(@PathParam("id") Long id) {
+        // CORRECCIÓN: Usar Optional correctamente
+        Optional<ProyectoFotografia> proyectoCompletadoOpt = proyectoService.completarProyecto(id);
+        
+        return proyectoCompletadoOpt.map(proyectoCompletado -> Response.ok(proyectoCompletado).build())
+                                  .orElse(Response.status(Response.Status.NOT_FOUND).build());
+    }
+    
+    // Los demás métodos que no retornan Optional permanecen igual
+    @GET
+    public Response obtenerTodosProyectos() {
+        return Response.ok(proyectoService.obtenerTodosProyectos()).build();
+    }
+    
+    @POST
+    public Response crearProyecto(ProyectoFotografia proyecto) {
+        try {
+            ProyectoFotografia nuevoProyecto = proyectoService.crearProyecto(proyecto);
+            return Response.status(Response.Status.CREATED).entity(nuevoProyecto).build();
+        } catch (IllegalArgumentException e) {
+            return Response.status(Response.Status.BAD_REQUEST)
+                         .entity("{\"error\": \"" + e.getMessage() + "\"}")
+                         .build();
         }
-        return Response.ok(proyectoActualizado).build();
     }
     
     @GET
-    @Path("/{id}/archivos")
-    public Response obtenerArchivosProyecto(@PathParam("id") Long id) {
-        return Response.ok(proyectoService.obtenerArchivosPorProyecto(id)).build();
-    }
-    
-    @GET
-    @Path("/{id}/ventas")
-    public Response obtenerVentasProyecto(@PathParam("id") Long id) {
-        return Response.ok(proyectoService.obtenerVentasPorProyecto(id)).build();
+    @Path("/estadisticas")
+    public Response obtenerEstadisticas() {
+        return Response.ok(proyectoService.obtenerEstadisticas()).build();
     }
 }
